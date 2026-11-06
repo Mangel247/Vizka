@@ -119,7 +119,7 @@ con usuarios.
   comprime a IMA ADPCM 11 kHz y va por la característica Voz; la placa mueve
   la boca mientras habla) o por el móvil si no hay placa. **Sin probar en el
   móvil.**
-- **153 pruebas unitarias**, 0 fallos. Toda la lógica de dominio es pura.
+- **154 pruebas unitarias**, 0 fallos. Toda la lógica de dominio es pura.
 
 ## Reglas del proyecto
 
@@ -280,7 +280,11 @@ desconexiones constantes). `adb devices` para ver el identificador.
   negras aisladas y la nariz rosa (con tanto azul como verde).
 - **El huevo no tiene cara**: expresa el estado solo con el movimiento.
 - `gen_color_sprites.py` y `sprites_color.h` quedaron sin uso al llegar el arte
-  importado. Se conservan porque el proyecto no está en git.
+  importado. Se conservaron porque no había git; ahora que lo hay, se pueden
+  borrar sin miedo.
 - La app se conecta al primer dispositivo que encuentra; con dos Vizka encendidos
   haría falta un selector.
-- No hay control de versiones. **El proyecto no está en git.**
+- **Control de versiones** (desde 2026-11-06): repo `Mangel247/Vizka` en
+  GitHub, rama `main`. `gh` no está instalado; `git push` usa las credenciales
+  guardadas en Windows. Fuera del repo (`.gitignore`): compilados, APK,
+  `local.properties` y los STL intermedios de `salida/revision/`.
