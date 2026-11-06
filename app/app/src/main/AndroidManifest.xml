@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Android 12+ (API 31): permisos BLE en tiempo de ejecucion. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Android 11 e inferiores: permisos BLE clasicos. El escaneo exigia
+         ubicacion, de ahi ACCESS_FINE_LOCATION limitado a esas versiones. -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+
+    <!-- Acceso especial: NO se pide con un dialogo. El usuario lo concede a mano
+         en Ajustes. Se declara aqui para que la app aparezca en esa lista. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Servicio en primer plano. Desde Android 14 hay que declarar el TIPO:
+         usamos "connectedDevice" porque el servicio mantiene el enlace BLE con
+         el dispositivo Vizka, que es exactamente ese caso de uso. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hablar con la mascota. Solo mientras se pulsa el micrófono del chat. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Desde Android 11 la app solo ve los servicios que declara aquí: sin
+         esto, la voz de la mascota (TTS) y el reconocedor no aparecen. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+
+    <application
+        android:name=".VizkaApp"
+        android:allowBackup="true"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Vizka">
+
+        <!-- Widget de pantalla de inicio: la mascota siempre a la vista. -->
+        <receiver
+            android:name=".widget.VizkaWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/vizka_widget_info" />
+        </receiver>
+
+        <!-- Avisos de salud y muerte por abandono, aunque la app esté cerrada. -->
+        <receiver
+            android:name=".service.CareAlarmReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".service.MonitoringService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Vizka">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

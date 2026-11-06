@@ -1,0 +1,29 @@
+# ── Firmware (PlatformIO) ──────────────────────────────────
+firmware/.pio/
+firmware/.pioenvs/
+firmware/.piolibdeps/
+firmware/.vscode/
+
+# ── App Android (Gradle) ───────────────────────────────────
+app/.gradle/
+app/build/
+app/app/build/
+app/local.properties
+app/.idea/
+*.apk
+*.aab
+
+# ── SO / editores ──────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+
+# ── Python / herramientas ─────────────────────────────────────
+__pycache__/
+*.pyc
+*.blend1
+
+# ── Locales y generados ──────────────────────────────────────
+.claude/settings.local.json
+firmware/dist/
+firmware/assets/carcasa/salida/revision/*.stl

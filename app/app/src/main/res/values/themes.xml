@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema minimo del sistema: la apariencia real la pone Compose con
+         MaterialTheme, esto solo evita la ActionBar y el fondo por defecto. -->
+    <style name="Theme.Vizka" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
