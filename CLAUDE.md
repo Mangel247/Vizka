@@ -130,6 +130,10 @@ con usuarios.
 - **Giro libre de la imagen** (2026-12-04): el módulo quedó torcido en la
   ventana; `rot <grados>` por consola gira la imagen en software (positivo =
   horario) y se guarda en NVS (espacio `pantalla`). Puesto a 22°.
+- **Comer y acariciar desde la app** (2026-12-04, plan B de los botones
+  físicos): tarjeta «Cuidar a …» en la pestaña Mascota. Comer usa el mismo
+  `FeedEngine` que el botón; acariciar manda el evento `pet` y la placa hace la
+  reacción del sensor. Verificado en la S3 por consola; app instalada.
 - **154 pruebas unitarias**, 0 fallos. Toda la lógica de dominio es pura.
 
 ## Reglas del proyecto

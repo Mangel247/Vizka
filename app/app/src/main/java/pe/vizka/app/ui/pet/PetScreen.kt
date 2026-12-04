@@ -15,7 +15,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -191,6 +193,45 @@ fun PetScreen(
                     color = if (hambre) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        // ── Cuidarla desde aquí ─────────────────────────────────────────────
+        // Lo mismo que el botón de comer y el sensor táctil del dispositivo,
+        // para cuando no están montados o no se alcanzan.
+        var aviso by remember { mutableStateOf<String?>(null) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Cuidar a $visible", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val r = app.device.feedFromApp()
+                            aviso = when {
+                                r == null -> null
+                                r.leveledUp -> "¡$visible está evolucionando!"
+                                r.eaten > 0 -> "Ñam: un manojo de ${FoodRules.NAME} (+${r.xpGained} XP)"
+                                else -> "No queda ${FoodRules.NAME}: sal a pasear para encontrar más"
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("🌾 Dar de comer") }
+                    OutlinedButton(
+                        onClick = {
+                            app.device.petFromApp()
+                            aviso = if (ble == BleStatus.CONNECTED) "$visible está feliz ♥"
+                            else "$visible está feliz ♥ (sin dispositivo: solo se ve aquí)"
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("🤚 Acariciar") }
+                }
+                aviso?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

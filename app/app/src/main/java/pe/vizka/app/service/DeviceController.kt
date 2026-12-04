@@ -120,13 +120,32 @@ class DeviceController(private val app: VizkaApp) {
         app.ble.send(snapshot())
     }
 
+    // ── Botones de la app (plan B del botón y del sensor físicos) ──────────
+
+    /**
+     * «Dar de comer» desde la app: exactamente lo mismo que una pulsación del
+     * botón del dispositivo. Devuelve qué pasó para que la pantalla lo diga.
+     */
+    fun feedFromApp(): FeedResult? = onFeed()
+
+    /**
+     * «Acariciar» desde la app: el dispositivo hace la misma reacción que al
+     * tocar su sensor (corazones, balanceo, melodía) y cuenta en
+     * Estadísticas. Como la caricia física, no da XP ni comida.
+     */
+    fun petFromApp() {
+        app.history.recordPet(LocalDate.now())
+        if (app.ble.status.value != BleStatus.CONNECTED) return
+        scope.launch { app.ble.send(snapshot(event = PetEvent.PET)) }
+    }
+
     // ── Botón de comer ──────────────────────────────────────────────────────
 
-    private fun onFeed() {
+    private fun onFeed(): FeedResult? {
         val now = System.currentTimeMillis()
         var result: FeedResult? = null
         app.progress.update { prev -> FeedEngine.feed(prev, now).also { result = it }.state }
-        val r = result ?: return
+        val r = result ?: return null
 
         if (r.leveledUp) app.history.recordLevel(XpEngine.levelFor(r.state.totalXp), LocalDate.now())
         if (r.eaten > 0) app.care.evaluate(now)   // ha comido: retira avisos, reprograma
@@ -137,10 +156,11 @@ class DeviceController(private val app: VizkaApp) {
             r.eaten > 0 -> app.ble.send(snapshot(PetState.HAPPY, PetEvent.FED))
             else -> {
                 app.ble.send(snapshot(event = PetEvent.NO_FOOD))
-                return
+                return r
             }
         }
         scheduleBackToNormal()
+        return r
     }
 
     // ── Bocados sin móvil ───────────────────────────────────────────────────

@@ -30,6 +30,8 @@ enum class PetEvent(val wire: String) {
     NO_FOOD("no_food"),
     /** Murió de abandono: despedida, y después el huevo nuevo. */
     DIED("died"),
+    /** Caricia desde la app: la misma reacción que tocar el sensor. */
+    PET("pet"),
 }
 
 /** Clasificación que el usuario da a cada aplicación. */

@@ -57,8 +57,28 @@ static void onPress(unsigned long now) {
   Serial.println(F("[TCH] Caricia"));
 }
 
+// Lo que dura una caricia pedida desde la app: no hay dedo que la prorrogue.
+static const unsigned long REMOTE_PET_MS = 2500;
+
 void touchTick() {
   const unsigned long now = millis();
+
+  // Caricia desde la app: igual que un toque, pero sin avisarle de vuelta
+  // (ya la ha contado ella) y con una duración fija.
+  if (g_pet.petPending) {
+    g_pet.petPending = false;
+    if (petElapsedMs(now) == PET_NONE) g_pet.petStartMs = now;
+    if (g_pet.petUntilMs == 0 || (long)(now + REMOTE_PET_MS - g_pet.petUntilMs) > 0) {
+      g_pet.petUntilMs = now + REMOTE_PET_MS;
+    }
+    if (!s_melodyOnce || now - s_lastMelody >= MELODY_GAP_MS) {
+      buzzerPlay(Melody::TOUCH);
+      s_lastMelody = now;
+      s_melodyOnce = true;
+    }
+    powerNoteActivity();
+    Serial.println(F("[TCH] Caricia desde la app"));
+  }
   const bool raw = digitalRead(PIN_TOUCH) == HIGH;
 
   if (raw != s_raw) {

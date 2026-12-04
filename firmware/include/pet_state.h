@@ -25,6 +25,9 @@ struct PetState {
   // La app pidió parar de dar de comer seguido (se acabó el ichu o acaba de
   // evolucionar): el botón mantenido deja de repetir hasta que se suelte.
   volatile bool feedHaltPending = false;
+  // La app pidió una caricia (su botón «Acariciar», plan B del sensor). Lo
+  // escribe la tarea BLE y lo consume loop() (touch_input).
+  volatile bool petPending = false;
 
   // Escritos desde la tarea del stack BLE, leídos desde loop(): volatile.
   volatile bool bleConnected = false;

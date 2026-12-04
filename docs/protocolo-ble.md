@@ -58,6 +58,13 @@ para caber en el MTU por defecto sin fragmentación compleja.
 ### Eventos válidos (`event`) — opcional
 
 `level_up`, `goal_reached`, `streak`, `wake`, `fed`, `no_food`, `died`
+`pet`
+
+`pet` (desde 2026-12-04): caricia pedida con el botón «Acariciar» de la app,
+plan B del sensor táctil. El dispositivo hace la misma reacción que al tocar
+el sensor durante 2,5 s y **no** devuelve el evento `pet` (la app ya la contó).
+El botón «Dar de comer» de la app no necesita evento nuevo: hace lo mismo que
+recibir un `feed` del dispositivo y contesta `fed` / `no_food` / `level_up`.
 
 `died`: murió de abandono. El dispositivo hace la despedida con la etapa que
 tenía y después muestra lo que trae el mismo mensaje (el huevo nuevo). Descarta

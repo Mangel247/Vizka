@@ -70,6 +70,8 @@ bool applyStateJson(const std::string &json, const char *src) {
   // Ha comido: la reacción (corazones, balanceo) la arranca loop(), que es
   // el único que toca la caricia. Aquí solo se deja el encargo.
   if (g_pet.lastEvent.equals("fed")) g_pet.fedPending = true;
+  // Caricia pedida desde la app: la misma reacción que tocar el sensor.
+  if (g_pet.lastEvent.equals("pet")) g_pet.petPending = true;
   // Sin ichu, o evolucionando: si el botón está mantenido, que deje de
   // repetir. La evolución merece su fanfarria entera, sin bocados encima.
   if (g_pet.lastEvent.equals("no_food") || g_pet.lastEvent.equals("level_up")) {
