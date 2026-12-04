@@ -8,7 +8,6 @@ Salida (en <carpeta_salida>):
     carcasa_roca.stl          la roca hueca, con todos los huecos
     carcasa_base.stl          la tapa de abajo, con el mismo contorno
     carcasa_pletina.stl       sujeta la pantalla por detrás (2 tornillos M2)
-    carcasa_piedra_boton.stl  la piedrecita que pulsa el botón de comer
     *.png                     vistas de revisión
 
 Ejes: X a la derecha, -Y es el FRENTE, Z arriba; origen en el centro de la base.
@@ -81,27 +80,24 @@ MAX98357 = (17.8, 19.3, 8.0)   # placa 17.8 x 19.3; 8 de alto con la bornera
 MAX_X0, MAX_Y0 = 0.5, -13.5
 USB_HOLE = (12.5, 7.5)     # hueco exterior: cabe la funda del cable (Y, Z)
 
-# ── Botón de comer: piedrecita en el costado derecho ────────────────────────
+# ── Botón de comer: pulsador 12x12 con tapa redonda, costado derecho ────────
 # La losa que asoma alrededor de la roca mide solo 4-8 mm y es irregular: no
-# cabe un botón. Va en el costado, por encima de la batería, y se empuja.
-BTN_Y = -2.0               # con 4 su cuna chocaba con la batería a 20 mm
+# cabe un botón. Va en el costado, por encima de la batería. La tapa redonda
+# del pulsador asoma por un agujero y es lo que se aprieta: ya no hay piedrita,
+# cuna maciza ni portapulsador. Por dentro solo queda un asiento plano y fino
+# alrededor del agujero, donde se pega el cuerpo del pulsador.
+BTN_Y = -2.0               # con 4 chocaba con la batería a 20 mm
 BTN_Z = 22.0
-BTN_D = 10.0               # piedrecita (agujero = BTN_D + BTN_HOLE_PLAY)
-BTN_HOLE_PLAY = 0.6        # los agujeros impresos salen ~0,2 mm más cerrados
-BTN_FLANGE = 13.0          # reborde interior: impide que se salga
-BTN_TRAVEL = 0.3           # recorrido hasta el tope (el del pulsador es 0,25)
-SWITCH = (6.0, 6.0, 3.5, 1.5)   # pulsador 6x6: cuerpo 3,5 + botón 1,5
-SWITCH_LEGS = (6.5, 4.5)   # separación de las 4 patas del pulsador 6x6
-# La piedrecita lleva un reborde más ancho que su agujero, así que solo entra
-# desde DENTRO. Por eso la cuna tiene un taladro pasante del ancho del reborde
-# y el pulsador va en una pieza aparte, el portapulsador, que se mete detrás
-# de la piedra y apoya su collar en la cara plana de la cuna. Antes el pulsador
-# iba en un bolsillo de la propia cuna, y la piedra no podía entrar por ningún
-# lado.
-CRADLE = (18.0, 18.0, 18.0)   # cuna: ancho, alto, fondo (a lo largo de la normal)
-CRADLE_D = 11.0               # su centro, medido desde la superficie
-HOLDER_PLAY = 0.2             # holgura radial del portapulsador en su taladro
-HOLDER_COLLAR = (18.0, 1.5)   # collar: diámetro y grosor
+SWITCH = (12.0, 12.0, 3.6)   # cuerpo del pulsador 12x12x7,3 (sin el vástago)
+SWITCH_LEGS_H = 3.5          # lo que bajan las patas por detrás del cuerpo
+# Tapa: MEDIRLA con calibre antes de imprimir y corregir estas dos.
+CAP_D = 12.0                 # diámetro de la tapa
+CAP_TOP = 6.7                # de la cara del cuerpo a lo más alto de la tapa
+CAP_H = 6.0                  # alto de la tapa (solo para las vistas)
+CAP_PROTRUDE = 2.5           # lo que asoma la tapa fuera de la roca
+CAP_HOLE_PLAY = 0.8          # holgura del agujero, en diámetro: que no roce
+SEAT_D = CAP_TOP - CAP_PROTRUDE   # cara del asiento, medida desde la superficie
+SEAT_W = 18.0                # asiento plano: cabe la diagonal del cuerpo (17)
 
 # ── Base ────────────────────────────────────────────────────────────────────
 # Una placa lisa y de grosor uniforme, con el contorno de la roca suavizado
@@ -324,11 +320,9 @@ frame_z1 = WINDOW_Z + TFT_ROUND / 2 + 5
 frame = box("marco", (mouth_x - 28, seat_y - 10, frame_z0), (mouth_x + 28, seat_y + TFT_T + 0.2, frame_z1))
 boolean(frame, inner, "INTERSECT", keep=True)
 
-# Cuna del pulsador de comer, también solo dentro del hueco.
+# Punto y normal del botón de comer (su asiento se hace en el paso 9).
 bn = Vector(btn_n).normalized()
 bp = Vector(btn_hit)
-cradle = oriented_box("cuna", bp - bn * CRADLE_D, CRADLE, bn)
-boolean(cradle, inner, "INTERSECT", keep=True)
 
 # Base del hueco por debajo: la huella del interior, bajada hasta la tapa.
 access = dup(inner, "acceso")
@@ -339,7 +333,6 @@ boolean(access, box("franja", (-200, -200, BASE_T - 0.01), (200, 200, slab_top +
 
 boolean(rock, inner, "DIFFERENCE")
 boolean(rock, frame, "UNION")
-boolean(rock, cradle, "UNION")
 boolean(rock, access, "DIFFERENCE")
 
 # ── 5. Pantalla ─────────────────────────────────────────────────────────────
@@ -387,16 +380,10 @@ log(f"USB-C: centro z={usb_z:.1f}, placa de x={usb_x:.1f} a {TP_X1:.1f}")
 
 # ── 9. Botón de comer ───────────────────────────────────────────────────────
 # A lo largo de la normal, hacia dentro (d = distancia desde la superficie):
-#   0 .. SKIRT            agujero de la piedrecita (pared + cuna)
-#   SKIRT .. +reborde     hueco del reborde, con BTN_TRAVEL de recorrido
-#   ... +1                tope, con paso para el botón del pulsador
-#   ... hasta dentro      alojamiento del pulsador, abierto hacia el hueco
-SKIRT = WALL + 1.0
-flange_t = 0.8
-d_flange_end = SKIRT + flange_t + BTN_TRAVEL
-# El botón del pulsador apenas roza la piedra en reposo (0,05 mm de juego):
-# empujar la piedra BTN_TRAVEL lo hunde más que sus 0,25 mm de recorrido.
-d_body = SKIRT + flange_t + SWITCH[3] + 0.05
+#   -CAP_PROTRUDE ..          lo alto de la tapa, fuera de la roca
+#   0 .. SEAT_D               agujero de la tapa, a través de la pared
+#   SEAT_D                    cara del asiento: ahí apoya el cuerpo
+#   SEAT_D .. +cuerpo+patas   libre, para el cuerpo, las patas y los cables
 q = frame_quat(bn)
 
 
@@ -413,15 +400,17 @@ def along(name, d0, d1, w, h=None, round_=False):
     return oriented_box(name, c, (w, h if h else w, d1 - d0), bn)
 
 
-boolean(rock, along("agujero_boton", -6, SKIRT, BTN_D + BTN_HOLE_PLAY, round_=True), "DIFFERENCE")
-boolean(rock, along("reborde", SKIRT, d_flange_end, BTN_FLANGE + 1.0, round_=True), "DIFFERENCE")
-# Taladro pasante del portapulsador: por él entra también la piedra.
-holder_d = BTN_FLANGE + 0.6
-cradle_end = CRADLE_D + CRADLE[2] / 2       # cara plana de la cuna, hacia dentro
-boolean(rock, along("taladro_cuna", d_flange_end, cradle_end + 6, holder_d + 2 * HOLDER_PLAY,
+# Asiento: la pared se rellena hasta SEAT_D (solo dentro de la roca maciza, así
+# que por fuera no cambia nada) y lo que pase de SEAT_D se rebaja: la cara
+# queda plana y a la profundidad exacta aunque la pared sea irregular.
+seat = along("asiento", -6, SEAT_D, SEAT_W, round_=True)
+boolean(seat, solid, "INTERSECT", keep=True)
+boolean(rock, seat, "UNION")
+boolean(rock, along("libre_pulsador", SEAT_D, SEAT_D + SWITCH[2] + SWITCH_LEGS_H + 2, SEAT_W,
                     round_=True), "DIFFERENCE")
-log(f"pulsador: cuerpo a {d_body:.1f} mm de la superficie; su boton llega a "
-    f"{d_body - SWITCH[3]:.1f} y el reborde de la piedra a {SKIRT + flange_t:.1f}")
+boolean(rock, along("agujero_tapa", -6, SEAT_D + 0.5, CAP_D + CAP_HOLE_PLAY, round_=True), "DIFFERENCE")
+log(f"pulsador: asiento a {SEAT_D:.1f} mm de la superficie; la tapa asoma {CAP_PROTRUDE:.1f} mm "
+    f"por un agujero de {CAP_D + CAP_HOLE_PLAY:.1f} mm")
 
 # ── 10. Separar la base ─────────────────────────────────────────────────────
 # Huella de la roca antes de quitarle la franja de abajo: de ahí sale el
@@ -507,44 +496,14 @@ ret = box("pletina", (-RETAINER_LEN / 2, -2, -4), (RETAINER_LEN / 2, 2, 4))
 for sx in (-1, 1):
     boolean(ret, cyl("p", (sx * RETAINER_HOLE_X, 0, 0), SCREW_CLEAR, 10, "Y"), "DIFFERENCE")
 
-# Piedrecita: se mete desde DENTRO (el reborde queda dentro de la pared), así
-# que la cúpula no puede ser más ancha que el agujero.
-bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=BTN_D / 2, location=(0, 0, 0))
-cap = bpy.context.active_object
-cap.name = "piedra"
-cap.scale = (1.0, 0.92, 0.55)
-bpy.ops.object.transform_apply(scale=True)
-boolean(cap, box("medio", (-20, -20, -20), (20, 20, 0)), "DIFFERENCE")
-boolean(cap, cyl("falda", (0, 0, -SKIRT / 2), BTN_D, SKIRT), "UNION")
-boolean(cap, cyl("reborde", (0, 0, -SKIRT - flange_t / 2), BTN_FLANGE, flange_t), "UNION")
-
-# Portapulsador: z = 0 es su cara delantera, que queda en d_flange_end; crece
-# hacia -Z (hacia dentro). Lleva el pulsador en un bolsillo con fondo (al
-# apretar la piedra empuja contra él), las patas por cuatro agujeros y un canal
-# para los cables. El collar del fondo apoya en la cara plana de la cuna y fija
-# la profundidad: la piedra queda con BTN_TRAVEL de recorrido sin ajustar nada.
-h_len = cradle_end - d_flange_end
-h_body = d_body - d_flange_end                       # cara del cuerpo del pulsador
-holder = cyl("portapulsador", (0, 0, -h_len / 2), holder_d, h_len)
-boolean(holder, cyl("collar", (0, 0, -h_len - HOLDER_COLLAR[1] / 2 + 0.01), HOLDER_COLLAR[0],
-                    HOLDER_COLLAR[1]), "UNION")
-boolean(holder, cyl("paso_actuador", (0, 0, -h_body / 2 + 0.5), 4.0, h_body + 1), "DIFFERENCE")
-pocket_end = h_body + SWITCH[2] + 0.05
-boolean(holder, box("bolsillo", (-(SWITCH[0] + 0.4) / 2, -(SWITCH[1] + 0.4) / 2, -pocket_end),
-                    ((SWITCH[0] + 0.4) / 2, (SWITCH[1] + 0.4) / 2, -h_body)), "DIFFERENCE")
-back = pocket_end + 1.5
-for lx in (-SWITCH_LEGS[0] / 2, SWITCH_LEGS[0] / 2):
-    for ly in (-SWITCH_LEGS[1] / 2, SWITCH_LEGS[1] / 2):
-        boolean(holder, cyl("pata", (lx, ly, -(pocket_end + back) / 2), 1.3, back - pocket_end + 0.2),
-                "DIFFERENCE")
-boolean(holder, cyl("canal", (0, 0, -(back + h_len + HOLDER_COLLAR[1]) / 2 - 0.5), 9.0,
-                    h_len + HOLDER_COLLAR[1] - back + 1), "DIFFERENCE")
+# Tapa del pulsador: viene con él; aquí solo sirve para las vistas.
+cap = along("tapa", SEAT_D - CAP_TOP, SEAT_D - CAP_TOP + CAP_H, CAP_D, round_=True)
 
 # ── 11b. Comprobar que las piezas sueltas caben en su sitio ─────────────────
 def fits(part, where, label):
     """Volumen de `part`, colocada en `where`, que queda fuera del hueco."""
     probe = dup(part, "prueba_" + label)
-    probe.location = where
+    probe.location = probe.location + Vector(where)
     bpy.context.view_layer.objects.active = probe
     bpy.ops.object.transform_apply(location=True)
     hollow = dup(solid, "hueco_" + label)
@@ -581,7 +540,8 @@ with open(os.path.join(OUT, "revision", "posiciones.json"), "w") as f:
         "amplificador": [[MAX_X0, MAX_Y0, BASE_T], [MAX_X0 + MAX98357[0], MAX_Y0 + MAX98357[1], BASE_T + 1.6]],
         "tactil": {"punto": list(touch_hit), "normal": list(Vector(touch_n).normalized()),
                    "pared": TOUCH_WALL},
-        "boton": {"punto": list(bp), "normal": list(bn), "d_cuerpo": d_body, "pulsador": list(SWITCH)},
+        "boton": {"punto": list(bp), "normal": list(bn), "d_cuerpo": SEAT_D, "pulsador": list(SWITCH),
+                  "tapa": [CAP_D, CAP_H, CAP_TOP]},
         "altavoz": {"punto": list(spk_hit), "normal": list(Vector(spk_n).normalized())},
     }, f, indent=1)
 
@@ -590,11 +550,9 @@ fits(ret, (mouth_x, seat_y + TFT_T + 2.2, WINDOW_Z), "pletina")
 inside_base = dup(base, "base_dentro")
 boolean(inside_base, box("sobre_base", (-200, -200, BASE_T + 0.05), (200, 200, 300)), "INTERSECT")
 fits(inside_base, (0, 0, 0), "alojamientos de la base")
-# El portapulsador, en su sitio: la piedra entra antes por el mismo taladro.
-hp = dup(holder, "portapulsador_en_sitio")
-hp.rotation_mode = "QUATERNION"
-hp.rotation_quaternion = q
-fits(hp, bp - bn * d_flange_end, "portapulsador")
+# El pulsador, apoyado en su asiento, con las patas por detrás.
+fits(along("cuerpo_pulsador", SEAT_D + 0.05, SEAT_D + SWITCH[2] + SWITCH_LEGS_H, SWITCH[0], SWITCH[1]),
+     (0, 0, 0), "pulsador")
 fits(box("bateria", (-BAT[0] / 2, BAT_Y0, BASE_T + 0.1), (BAT[0] / 2, BAT_Y0 + BAT[1], BASE_T + BAT[2])),
      (0, 0, 0), "bateria")
 fits(box("amplificador", (MAX_X0, MAX_Y0, BASE_T + 0.1),
@@ -606,8 +564,6 @@ fits(box("cargador", (TP_X1 - TP4056[0], TP_Y - TP4056[1] / 2, BASE_T + TP_PEDES
 export(rock, "carcasa_roca.stl")
 export(base, "carcasa_base.stl")
 export(ret, "carcasa_pletina.stl")
-export(cap, "carcasa_piedra_boton.stl")
-export(holder, "carcasa_portapulsador.stl")
 nm, vol = health(rock)
 nb, vb = health(base)
 log(f"PLA aprox. (40 % de relleno): {((vol + vb) / 1000) * 1.24 * 0.45:.0f} g")
@@ -626,9 +582,6 @@ cam.data.type = "ORTHO"
 scene.collection.objects.link(cam)
 scene.camera = cam
 ret.location = (mouth_x, seat_y + TFT_T + 2, WINDOW_Z)
-cap.rotation_mode = "QUATERNION"
-cap.rotation_quaternion = q
-cap.location = bp
 
 
 def shot(name, direction, target, scale, show):

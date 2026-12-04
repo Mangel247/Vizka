@@ -186,23 +186,24 @@ pin propio. Cada una funciona por su cuenta: si una falla, la otra sigue.
 
 | Montaje | BOOT de la placa | Pulsador externo |
 |---|---|---|
-| ESP32-C3 + GC9A01 | GPIO 9 | **GPIO 21** |
-| ESP32-C3 + OLED | — (el 9 es el SCL) | **GPIO 21** |
+| ESP32-C3 + GC9A01 | GPIO 9 | **GPIO 0** |
+| ESP32-C3 + OLED | — (el 9 es el SCL) | **GPIO 0** |
 | ESP32-S3 (cualquier pantalla) | GPIO 0 | **GPIO 18** |
 
 **Pulsador externo:** una pata al GPIO y la otra a `GND`. El firmware activa el
-pull-up interno, así que no hace falta resistencia a 3V3. En la C3 conviene una
-**resistencia de 1 kΩ en serie** con el pulsador: el GPIO 21 es el TX del UART0
-y la ROM saca por él los mensajes de arranque, así que pulsarlo justo al
-encender uniría a GND un pin que está dando señal. El firmware lo sigue
-leyendo bien con ella.
+pull-up interno, así que no hace falta resistencia a 3V3. En la C3 va **directo
+al GPIO 0, sin resistencia en serie** (desde 2026-12-03): no es pin de
+strapping ni saca señal al arrancar. Antes iba al GPIO 21, que es el TX del
+UART0 y necesitaba 1 kΩ en serie por si se pulsaba al encender. El GPIO 0 es
+también una pata del cristal opcional de 32 kHz, que las placas C3 corrientes
+no llevan.
 
 ⚠️ El BOOT es un pin de *strapping*: **no lo mantengas pulsado al encender o al
 reiniciar**, o la placa entra en modo descarga en vez de arrancar. Por eso el
 botón que va a usar el usuario es el externo, en un pin que no lo es.
 
-El GPIO 0 del C3 queda libre a propósito: es el reservado para la
-retroiluminación de un módulo GC9A01 de 8 pines.
+Si se monta un módulo GC9A01 de 8 pines, su retroiluminación (`PIN_TFT_BL`)
+irá al GPIO 21, que quedó libre.
 
 > **Pendiente en la S3 del banco (2026-09-25):** su GPIO 18 se lee siempre
 > pulsado sin nada conectado a propósito; algo lo une a GND, probablemente un

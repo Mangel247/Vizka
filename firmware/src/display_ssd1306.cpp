@@ -21,6 +21,10 @@ static uint8_t s_addr  = 0;   // 0 = no se encontró pantalla
 static bool    s_on    = true;
 
 bool    displayIsReady() { return s_ready; }
+
+// El giro libre es cosa de la pantalla redonda; la OLED va siempre recta.
+void displaySetRotation(int) { Serial.println(F("[OLED] El giro solo existe en la GC9A01")); }
+int  displayGetRotation() { return 0; }
 uint8_t displayAddress() { return s_addr; }
 
 // ── Sondeo del bus ──────────────────────────────────────────────────────────

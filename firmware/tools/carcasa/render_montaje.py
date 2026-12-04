@@ -7,7 +7,7 @@ piezas como bloques de color con sus medidas:
 
     amarillo  batería 603450            azul     cargador TP4056
     morado    amplificador MAX98357A    rojo     sensor táctil TTP223
-    negro     pulsador 6x6              gris     piedrita del botón
+    negro     pulsador 12x12            rojo     tapa redonda del pulsador
 
 Sirve para enseñar dónde va cada cosa; el encaje lo comprueba build_case.py.
 """
@@ -111,12 +111,10 @@ b = P["boton"]
 bn, bp = Vector(b["normal"]), Vector(b["punto"])
 sw = b["pulsador"]
 oriented("pulsador", bp - bn * (b["d_cuerpo"] + sw[2] / 2), (sw[0], sw[1], sw[2]), bn, (0.08, 0.08, 0.08))
-oriented("vastago", bp - bn * (b["d_cuerpo"] - sw[3] / 2), (3.5, 3.5, sw[3]), bn, (0.08, 0.08, 0.08),
-         cylinder=True)
-piedra = load("carcasa_piedra_boton.stl", (0.75, 0.73, 0.70))
-piedra.rotation_mode = "QUATERNION"
-piedra.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(bn)
-piedra.location = bp
+cap_d, cap_h, cap_top = b["tapa"]
+# La tapa va de d_cuerpo - cap_top (lo más alto, fuera) hacia dentro, cap_h.
+oriented("tapa", bp - bn * (b["d_cuerpo"] - cap_top + cap_h / 2), (cap_d, cap_d, cap_h), bn,
+         (0.85, 0.12, 0.1), cylinder=True)
 
 # ── Cámara y luz ────────────────────────────────────────────────────────────
 bpy.ops.object.light_add(type="SUN", location=(50, -80, 120))

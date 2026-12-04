@@ -23,6 +23,7 @@ static void printHelp() {
   Serial.println(F("      beep <melodia>    prueba una melodia del buzzer"));
   Serial.println(F("      mute / unmute     silencia o reactiva el sonido"));
   Serial.println(F("      vol <0-9>         volumen del sonido (se guarda)"));
+  Serial.println(F("      rot <grados>      gira la imagen (+ horario; se guarda)"));
   Serial.println(F("      peak <n>          techo del volumen 9, p.ej. peak 12800 (se guarda)"));
   Serial.println(F("      pet               simula una caricia (sin tocar el sensor)"));
   Serial.println(F("      feed              un bocado: igual que pulsar el boton de comer"));
@@ -173,6 +174,23 @@ static void handleLine(String line) {
     buzzerPlay(Melody::TOUCH);
     powerNoteActivity();
     Serial.println(F("[SER] Caricia simulada (3 s)"));
+    return;
+  }
+
+  // "rot" muestra el giro de la imagen; "rot 13" la gira 13 grados en sentido
+  // horario (negativo, antihorario). Para un módulo montado torcido.
+  if (line.startsWith("rot") || line.startsWith("ROT")) {
+    int sp = line.indexOf(' ');
+    if (sp < 0) {
+      Serial.printf("[SER] Giro de la imagen: %d grados\n", displayGetRotation());
+      return;
+    }
+    const long g = line.substring(sp + 1).toInt();
+    if (g < -180 || g > 180) {
+      Serial.println(F("[SER] Uso: rot <-180..180>  (positivo = horario)"));
+      return;
+    }
+    displaySetRotation((int)g);
     return;
   }
 

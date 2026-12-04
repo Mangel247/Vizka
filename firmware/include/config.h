@@ -58,7 +58,7 @@
 //
 // Los módulos de 8 pines sí sacan BLK. Si montas uno, define PIN_TFT_BL con un
 // pin con PWM y el firmware recupera solo el atenuado y el apagado:
-//   ESP32-S3 -> 21      ESP32-C3 -> 0
+//   ESP32-S3 -> 21      ESP32-C3 -> 21 (el 0 es ahora el botón de comer)
 // (En el S3 el 15 que figuraba aquí es el BCLK del altavoz: no sirve.)
 // #define PIN_TFT_BL          21
 //
@@ -189,12 +189,13 @@
 //
 // PIN_FEED_EXT: el pulsador del encapsulado, en un pin SIN strapping.
 //   ESP32-S3 -> GPIO 18
-//   ESP32-C3 -> GPIO 21 (libre en los dos montajes; el serie del C3 va por USB)
-// El 21 del C3 es el TX del UART0 y la ROM saca por él los mensajes de
-// arranque: si el botón estuviera pulsado justo entonces, uniría a GND un pin
-// que está dando señal. Una resistencia de 1 kΩ en serie con el botón lo evita
-// y el firmware lo sigue leyendo bien (frente a ~45 kΩ de pull-up).
-// El GPIO 0 del C3 NO se usa a propósito: está reservado para PIN_TFT_BL.
+//   ESP32-C3 -> GPIO 0 (desde 2026-12-03; antes el 21)
+// El 0 del C3 no es de strapping (lo son el 2, el 8 y el 9) ni saca señal al
+// arrancar, así que el pulsador va directo a GND, sin resistencia en serie. El
+// 21 la necesitaba porque es el TX del UART0 y la ROM escribe por él al
+// arrancar. Ojo: el 0 es también una pata del cristal opcional de 32 kHz; las
+// placas C3 corrientes no lo montan. Si llega una pantalla de 8 pines, su
+// PIN_TFT_BL irá al 21, que queda libre.
 #ifndef PIN_FEED
   #if defined(CONFIG_IDF_TARGET_ESP32S3)
     #define PIN_FEED           0
@@ -208,7 +209,7 @@
   #if defined(CONFIG_IDF_TARGET_ESP32S3)
     #define PIN_FEED_EXT       18
   #else
-    #define PIN_FEED_EXT       21
+    #define PIN_FEED_EXT       0
   #endif
 #endif
 

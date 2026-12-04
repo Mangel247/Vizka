@@ -26,7 +26,9 @@
 #include "display_manager.h"
 
 #include <Adafruit_GC9A01A.h>
+#include <Preferences.h>
 #include <SPI.h>
+#include <math.h>
 
 #include "animation.h"
 #include "pet_state.h"
@@ -57,6 +59,32 @@ static int         s_chFood  = -1;
 static int8_t      s_chHungry = -1;
 static int8_t      s_chHealth = -1;
 static uint16_t    s_line[TFT_WIDTH];               // una fila ya coloreada
+
+// ── Giro de la imagen ───────────────────────────────────────────────────────
+// El panel solo gira de 90 en 90 grados (MADCTL). Si el módulo queda torcido
+// dentro de la carcasa, la imagen se gira en software el ángulo que haga
+// falta: como cada píxel se calcula en el momento de enviarlo (pushRegion),
+// basta con preguntar, para cada punto de la pantalla, qué punto del dibujo
+// recto le corresponde. La pantalla es redonda y el giro es sobre su centro,
+// así que el círculo visible se queda entero dentro del dibujo.
+// Positivo = la imagen gira en sentido horario. Se guarda en NVS y se ajusta
+// por consola con `rot <grados>`, sin recompilar.
+#ifndef TFT_ROTATION_DEG
+#define TFT_ROTATION_DEG 0
+#endif
+static int16_t     s_rotDeg = 0;
+static int32_t     s_rotCos = 65536, s_rotSin = 0;  // Q16
+static Preferences s_rotPrefs;
+static bool        s_rotPrefsOk = false;
+
+static void applyRotation(int deg) {
+  while (deg > 180) deg -= 360;
+  while (deg < -180) deg += 360;
+  s_rotDeg = (int16_t)deg;
+  const float r = deg * (float)M_PI / 180.0f;
+  s_rotCos = (int32_t)lroundf(cosf(r) * 65536.0f);
+  s_rotSin = (int32_t)lroundf(sinf(r) * 65536.0f);
+}
 
 static uint16_t s_lastFg    = 0;
 static bool     s_forceFull = true;
@@ -238,6 +266,10 @@ bool displayInit(int sda, int scl) {
   backlightWrite(s_brightness);
 #endif
 
+  s_rotPrefsOk = s_rotPrefs.begin("pantalla", false);
+  applyRotation(s_rotPrefsOk ? s_rotPrefs.getShort("rot", TFT_ROTATION_DEG) : TFT_ROTATION_DEG);
+  Serial.printf("[TFT] Giro de la imagen: %d grados (consola: rot <grados>)\n", s_rotDeg);
+
   s_ready     = true;
   s_on        = true;
   s_forceFull = true;
@@ -412,29 +444,76 @@ static void pushRegion(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
   tft.startWrite();
   tft.setAddrWindow(x0, y0, w, y1 - y0 + 1);
   for (int16_t y = y0; y <= y1; y++) {
-    const uint8_t *row   = chrome + y * STRIDE;
-    const uint8_t *bgRow = ART_BG_PX + (y / ART_BG_SCALE) * ART_BG_W;
-    for (int16_t x = x0; x <= x1; x++) {
+    // Punto del dibujo recto que cae en (x0, y): giro inverso sobre el centro,
+    // en Q16. A lo largo de la fila se avanza sumando, sin multiplicar.
+    const int32_t dx0 = x0 - CX, dy = y - CY;
+    int32_t lxq = ((int32_t)CX << 16) + dx0 * s_rotCos + dy * s_rotSin + (1 << 15);
+    int32_t lyq = ((int32_t)CY << 16) - dx0 * s_rotSin + dy * s_rotCos + (1 << 15);
+    for (int16_t x = x0; x <= x1; x++, lxq += s_rotCos, lyq -= s_rotSin) {
+      const int16_t lx = (int16_t)(lxq >> 16), ly = (int16_t)(lyq >> 16);
+      if (lx < 0 || ly < 0 || lx >= TFT_WIDTH || ly >= TFT_HEIGHT) {
+        s_line[x - x0] = 0;                                  // fuera del dibujo
+        continue;
+      }
+      const uint8_t *row   = chrome + ly * STRIDE;
+      const uint8_t *bgRow = ART_BG_PX + (ly / ART_BG_SCALE) * ART_BG_W;
       uint16_t c;
-      if (pet.valid && petPixel(pet, x, y, c)) {
+      if (pet.valid && petPixel(pet, lx, ly, c)) {
         // Despedida: la mascota se funde con lo que tiene detrás.
         if (pet.fade) {
-          const uint16_t under = (row[x >> 3] & (0x80 >> (x & 7)))
+          const uint16_t under = (row[lx >> 3] & (0x80 >> (lx & 7)))
                                      ? fg
-                                     : __builtin_bswap16(s_bgPalBE[bgRow[x / ART_BG_SCALE]]);
+                                     : __builtin_bswap16(s_bgPalBE[bgRow[lx / ART_BG_SCALE]]);
           c = mix565(c, under, pet.fade);
         }
         s_line[x - x0] = __builtin_bswap16(c);
-      } else if (row[x >> 3] & (0x80 >> (x & 7))) {
-        s_line[x - x0] = fgBE;                               // anillo y textos
+      } else if (row[lx >> 3] & (0x80 >> (lx & 7))) {
+        s_line[x - x0] = fgBE;                                // anillo y textos
       } else {
-        s_line[x - x0] = s_bgPalBE[bgRow[x / ART_BG_SCALE]];  // la madriguera
+        s_line[x - x0] = s_bgPalBE[bgRow[lx / ART_BG_SCALE]];  // la madriguera
       }
     }
     tft.writePixels(s_line, w, true, true);   // true final = ya en big-endian
   }
   tft.endWrite();
 }
+
+/**
+ * Envía un rectángulo dado en coordenadas del dibujo recto. Con giro, lo que
+ * cambia ocupa en pantalla el rectángulo girado: se manda la caja que lo
+ * contiene.
+ */
+static void pushLogical(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
+                        const PetDraw &pet, uint16_t fg) {
+  if (s_rotDeg == 0) {
+    pushRegion(x0, y0, x1, y1, pet, fg);
+    return;
+  }
+  int32_t mnx = INT32_MAX, mny = INT32_MAX, mxx = INT32_MIN, mxy = INT32_MIN;
+  const int16_t xs[2] = {x0, x1}, ys[2] = {y0, y1};
+  for (int16_t xi : xs) {
+    for (int16_t yi : ys) {
+      const int32_t dx = xi - CX, dy = yi - CY;
+      const int32_t sx = CX + ((dx * s_rotCos - dy * s_rotSin) >> 16);
+      const int32_t sy = CY + ((dx * s_rotSin + dy * s_rotCos) >> 16);
+      if (sx < mnx) mnx = sx;
+      if (sx > mxx) mxx = sx;
+      if (sy < mny) mny = sy;
+      if (sy > mxy) mxy = sy;
+    }
+  }
+  pushRegion(mnx - 2, mny - 2, mxx + 2, mxy + 2, pet, fg);
+}
+
+void displaySetRotation(int deg) {
+  applyRotation(deg);
+  if (s_rotPrefsOk) s_rotPrefs.putShort("rot", s_rotDeg);
+  s_forceFull = true;
+  Serial.printf("[TFT] Giro de la imagen: %d grados%s\n", s_rotDeg,
+                s_rotPrefsOk ? " (guardado)" : " (sin NVS: se pierde al reiniciar)");
+}
+
+int displayGetRotation() { return s_rotDeg; }
 
 /** Color de frente según el ánimo. La emoción se lee antes por el color. */
 static uint16_t colorForState(const String &s) {
@@ -524,7 +603,7 @@ void displayRender() {
       if (s_prevPet.x + SPR - 1 > x1) x1 = s_prevPet.x + SPR - 1;
       if (s_prevPet.y + SPR - 1 > y1) y1 = s_prevPet.y + SPR - 1;
     }
-    pushRegion(x0, y0, x1, y1, pet, fg);
+    pushLogical(x0, y0, x1, y1, pet, fg);
   }
 
   s_prevPet = pet;

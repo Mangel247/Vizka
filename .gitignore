@@ -27,3 +27,6 @@ __pycache__/
 .claude/settings.local.json
 firmware/dist/
 firmware/assets/carcasa/salida/revision/*.stl
+
+# Windows / OneDrive
+desktop.ini

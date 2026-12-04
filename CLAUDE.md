@@ -66,7 +66,7 @@ con usuarios.
 - **Comida y botón de alimentar** (2026-09-25): pasear ya **no da XP directa**,
   genera **ichu** (la paja de la puna; 1 manojo cada 15 min, tope 16/día salvo
   en demo, almacén de 40). El botón BOOT de la placa (`PIN_FEED`) o el pulsador
-  externo (`PIN_FEED_EXT`: GPIO 21 en C3, 18 en S3; cada entrada se filtra por
+  externo (`PIN_FEED_EXT`: GPIO 0 en C3 desde 2026-12-03, antes 21; 18 en S3; cada entrada se filtra por
   separado) da **un bocado por pulsación**; mantenido 2 s, uno cada 300 ms. Cada
   bocado avisa a la app por la característica Evento (NOTIFY,
   `{"event":"feed"}`); la app da un manojo (10 XP) y contesta `fed` / `no_food` /
@@ -104,8 +104,10 @@ con usuarios.
   **sin probar con el móvil**.
 - **Carcasa «madriguera»** (2026-10-24): roca de 78 × 78 × 75 mm a partir de
   un modelo de Tripo, vaciada y adaptada por `tools/carcasa/build_case.py`
-  (Blender sin interfaz). 5 STL en `assets/carcasa/salida/`: roca, base,
-  pletina de la pantalla, piedrita del botón y portapulsador. Encaje comprobado por geometría
+  (Blender sin interfaz). 3 STL en `assets/carcasa/salida/`: roca, base y
+  pletina de la pantalla. El botón de comer es un pulsador 12x12 con tapa
+  redonda que asoma por la roca y se pega a un asiento plano (2026-11-28; antes
+  cuna, piedrita y portapulsador). Encaje comprobado por geometría
   con medidas **de catálogo**; **sin imprimir aún**. Guía en
   `assets/carcasa/LEEME.md`.
 - **Hablar con la mascota** (2026-11-06, pestaña Hablar): por escrito o con la
@@ -119,6 +121,15 @@ con usuarios.
   comprime a IMA ADPCM 11 kHz y va por la característica Voz; la placa mueve
   la boca mientras habla) o por el móvil si no hay placa. **Sin probar en el
   móvil.**
+- **Placa montada: ESP32-S3 SuperMini** (2026-12-03, entorno `s3mini-gc9a01`).
+  El C3 SuperMini se dañó ese día: mudo por USB y por UART0 incluso en modo
+  descarga (24 arranques controlados desde la S3 sin un byte). La S3 SuperMini
+  (S3FH4R2, 4 MB de flash, USB nativo) cabe en la carcasa y usa solo GPIO 1-13:
+  pantalla 12/11/13/10/9, I2S 5/6/7, táctil 4, botón 1. Esquema en
+  `entregas/conexiones-s3.png`. Verificado: arranca, pantalla en la carcasa.
+- **Giro libre de la imagen** (2026-12-04): el módulo quedó torcido en la
+  ventana; `rot <grados>` por consola gira la imagen en software (positivo =
+  horario) y se guarda en NVS (espacio `pantalla`). Puesto a 22°.
 - **154 pruebas unitarias**, 0 fallos. Toda la lógica de dominio es pura.
 
 ## Reglas del proyecto
@@ -148,6 +159,7 @@ pio run                                   # compila LOS CUATRO (no hay default_e
 pio run -e s3-gc9a01 -t upload --upload-port COM3   # pantalla redonda (lo de hoy)
 pio run -e s3-oled   -t upload --upload-port COM3   # OLED pequeña (plan B)
 pio run -e c3-gc9a01                      # placa objetivo — la que manda
+pio run -e s3mini-gc9a01 -t upload --upload-port COM9  # la montada desde 2026-12-03
 pio run -e s3-audiotest -t upload --upload-port COM3   # prueba aislada del altavoz
 
 # App (desde app/) — necesita JAVA_HOME al JDK de Android Studio
@@ -238,6 +250,12 @@ desconexiones constantes). `adb devices` para ver el identificador.
   emparejados por timer (0-1 → timer 0, 2-3 → timer 1) y el buzzer cambia la
   frecuencia de su timer en cada nota: compartirlo haría parpadear la pantalla
   al ritmo de la melodía.
+
+- **Nunca la batería en el pin 5V con el USB enchufado, ni 5 V en un GPIO.**
+  En la SuperMini el 5V va directo al VBUS del USB, sin diodo; el chip aguanta
+  3,6 V como máximo. El C3 murió el 2026-12-03 con la LiPo (vía TP4056) en el
+  5V y el USB a la vez. Montaje correcto: diodo Schottky (1N5817) entre OUT+ y
+  5V, o interruptor; pantalla y TTP223 a 3V3, nunca a 5V.
 
 ## Documentación
 

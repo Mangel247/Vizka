@@ -27,6 +27,11 @@ void displayPrintPins();
 // hay pantalla detectada.
 void displayRender();
 
+// Giro de la imagen, en grados (positivo = horario), para un módulo montado
+// torcido. Se guarda en NVS. Solo la GC9A01; en la OLED no hace nada.
+void displaySetRotation(int deg);
+int  displayGetRotation();
+
 bool    displayIsReady();
 uint8_t displayAddress();   // 0 si no se encontró ninguna
 
